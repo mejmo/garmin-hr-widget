@@ -1,0 +1,50 @@
+# Heart Rate Widget
+
+A small always-on-top Windows widget that shows your live heart rate from a Garmin watch, with a smooth scrolling
+chart. It reads the watch directly over Bluetooth LE: no Garmin Connect, no cloud, no login.
+
+<p align="center"><img src="docs/screenshot.png" width="356" alt="Heart Rate Widget showing 139 bpm, zone 3, and a five-minute chart"></p>
+
+## Install
+
+Download `HeartRateWidget-Setup-x.y.z.exe` from [Releases](../../releases) and run it. It installs for the current user
+(no admin needed) and adds a Start menu entry, plus optional desktop and autostart shortcuts.
+
+Requires Windows 10 (2004) or 11 with Bluetooth.
+
+## Watch setup
+
+Turn on **Broadcast Heart Rate** on the watch. On a fēnix 8: hold **MENU** → **Health & Wellness → Wrist Heart Rate →
+Broadcast Heart Rate**. Any watch or strap that broadcasts the standard Bluetooth heart-rate service should work.
+
+## Using it
+
+- **Move:** drag with the left mouse button. **Transparency:** mouse wheel.
+- **Right-click:** chart span (1 / 5 / 15 / 30 min), opacity, heart-rate zones (max HR), always on top, Quit.
+- **Status dot:** green = live data, amber = searching or connecting, red = error. It reconnects by itself.
+- Quit with **Quit** or Alt+F4 rather than killing the process, so the watch's Bluetooth link is released.
+
+Options (remembered once set):
+
+| Option | Meaning |
+|---|---|
+| `--max-hr 188` | Colour the chart and badge by heart-rate zone |
+| `--name fenix` | Connect only to a device whose name contains this text |
+| `--demo` | Simulated data, no Bluetooth |
+
+Settings live in `%APPDATA%\HeartRateWidget\settings.json`.
+
+## Build
+
+```powershell
+dotnet publish -c Release -r win-x64 -o publish
+```
+
+Produces a single self-contained `publish\HeartRateWidget.exe` (.NET 9 SDK needed to build, nothing to run it).
+
+## Releases
+
+Push a tag such as `v0.2.0`: GitHub Actions builds the app, signs the exe and the Inno Setup installer with Azure
+Artifact Signing and attaches the installer to the Release. Signing uses repository secrets `AZURE_TENANT_ID`,
+`AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` and variables `AZURE_SIGNING_ENDPOINT`, `AZURE_SIGNING_ACCOUNT`,
+`AZURE_SIGNING_PROFILE`; without them the build is unsigned.

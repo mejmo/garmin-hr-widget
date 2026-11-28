@@ -1,0 +1,120 @@
+name: Build installer
+
+# - Push a tag like v0.2.0: builds, signs and attaches the installer to that tag's Release (created if missing).
+# - Run manually from the Actions tab: leave "tag" empty for a test build (installer only as a run artifact), or enter
+#   an existing tag to build that tag and attach the installer to its Release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build and attach to its Release (empty = test build only)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      # Azure Artifact Signing. Secrets: app registration credentials. Variables: account details (see README).
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+      SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+      SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+      SIGNING_PROFILE: ${{ vars.AZURE_SIGNING_PROFILE }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Version
+        shell: bash
+        run: |
+          if [ -n "$RELEASE_TAG" ]; then v="${RELEASE_TAG#v}"; else v="0.0.0-ci.${GITHUB_RUN_NUMBER}"; fi
+          echo "APP_VERSION=$v" >> "$GITHUB_ENV"
+          # Windows file versions must be numeric: drop any prerelease suffix.
+          echo "FILE_VERSION=${v%%-*}" >> "$GITHUB_ENV"
+          if [ -n "$AZURE_CLIENT_ID" ] && [ -n "$SIGNING_ENDPOINT" ]; then
+            echo "SIGN=true" >> "$GITHUB_ENV"
+          else
+            echo "::notice::Build is not signed (Azure signing secrets/variables not configured)"
+          fi
+
+      - name: Publish
+        run: dotnet publish HeartRateWidget.csproj -c Release -r win-x64 -o publish -p:Version=${{ env.FILE_VERSION }} -p:InformationalVersion=${{ env.APP_VERSION }}
+
+      - name: Sign app
+        if: env.SIGN == 'true'
+        uses: azure/artifact-signing-action@v2
+        with:
+          azure-tenant-id: ${{ env.AZURE_TENANT_ID }}
+          azure-client-id: ${{ env.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ env.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ env.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ env.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ env.SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\publish\HeartRateWidget.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc /DAppVersion=$env:APP_VERSION /DSourceDir=..\publish installer\HeartRateWidget.iss
+          if ($LASTEXITCODE) { throw "ISCC failed ($LASTEXITCODE)" }
+
+      - name: Sign installer
+        if: env.SIGN == 'true'
+        uses: azure/artifact-signing-action@v2
+        with:
+          azure-tenant-id: ${{ env.AZURE_TENANT_ID }}
+          azure-client-id: ${{ env.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ env.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ env.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ env.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ env.SIGNING_PROFILE }}
+          files-folder: ${{ github.workspace }}\dist
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Verify signatures
+        if: env.SIGN == 'true'
+        shell: pwsh
+        run: |
+          foreach ($f in @('publish\HeartRateWidget.exe') + (Get-ChildItem dist -Filter *.exe).FullName) {
+            $sig = Get-AuthenticodeSignature $f
+            Write-Host "$(Split-Path $f -Leaf): $($sig.Status) — $($sig.SignerCertificate.Subject)"
+            if ($sig.Status -ne 'Valid') { throw "$f signature is $($sig.Status)" }
+          }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HeartRateWidget-Setup
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 7
+
+      - uses: softprops/action-gh-release@v3
+        if: env.RELEASE_TAG != ''
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          files: dist/*.exe
+          fail_on_unmatched_files: true

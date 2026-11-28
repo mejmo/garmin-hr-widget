@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Windows 10 2004+ target gives direct access to the WinRT Bluetooth LE API. -->
+    <TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>HeartRateWidget</AssemblyName>
+    <RootNamespace>HeartRateWidget</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <!-- Version: CI passes -p:Version=x.y.z from the release tag. -->
+    <Version>0.1.0</Version>
+    <Product>Heart Rate Widget</Product>
+    <Company>DevelMagic s.r.o.</Company>
+    <Copyright>© DevelMagic s.r.o.</Copyright>
+    <Description>Live heart rate from a Garmin watch over Bluetooth LE</Description>
+  </PropertyGroup>
+
+  <!-- dotnet publish -c Release -r win-x64 : one self-contained exe, no .NET install needed. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="installer\**;docs\**" />
+  </ItemGroup>
+
+</Project>
