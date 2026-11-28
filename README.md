@@ -20,9 +20,13 @@
 A small always-on-top Windows widget that shows your live heart rate from a Garmin watch, with a smooth scrolling
 chart. It reads the watch directly over Bluetooth LE: no Garmin Connect, no cloud, no login.
 
-| Classic | Wasteland | Steampunk |
-|:---:|:---:|:---:|
-| <img src="docs/classic.gif" width="270" alt="Classic design: dark glass card, red heart, live green chart"> | <img src="docs/wasteland.gif" width="270" alt="Wasteland design: green phosphor terminal with pixel heart, scanlines and a waving pixel robot"> | <img src="docs/steampunk.gif" width="270" alt="Steampunk design: copper frame with gears and pipes, pulsing clockwork heart and a turning gear"> |
+<p align="center">
+  <img src="docs/classic.gif" width="32%" alt="Classic design: dark glass card, red heart, live green chart">
+  <img src="docs/wasteland.gif" width="32%" alt="Wasteland design: green phosphor terminal with pixel heart, scanlines and a waving pixel robot">
+  <img src="docs/steampunk.gif" width="32%" alt="Steampunk design: copper frame with gears and pipes, pulsing clockwork heart and a turning gear">
+  <br>
+  <sub><b>Classic</b> &nbsp;·&nbsp; <b>Wasteland</b> &nbsp;·&nbsp; <b>Steampunk</b></sub>
+</p>
 
 ## Install
 
