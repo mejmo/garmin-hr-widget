@@ -5,7 +5,7 @@ chart. It reads the watch directly over Bluetooth LE: no Garmin Connect, no clou
 
 | Classic | Wasteland | Steampunk |
 |:---:|:---:|:---:|
-| <img src="docs/classic.png" width="270" alt="Classic design: dark glass card, red heart, green chart"> | <img src="docs/wasteland.png" width="270" alt="Wasteland design: green phosphor terminal with pixel heart, scanlines and a pixel robot"> | <img src="docs/steampunk.png" width="270" alt="Steampunk design: riveted brass plate, clockwork heart and a turning gear"> |
+| <img src="docs/classic.gif" width="270" alt="Classic design: dark glass card, red heart, live green chart"> | <img src="docs/wasteland.gif" width="270" alt="Wasteland design: green phosphor terminal with pixel heart, scanlines and a waving pixel robot"> | <img src="docs/steampunk.gif" width="270" alt="Steampunk design: copper frame with gears and pipes, pulsing clockwork heart and a turning gear"> |
 
 ## Install
 

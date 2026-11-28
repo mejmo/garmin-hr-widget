@@ -73,6 +73,7 @@ public partial class MainWindow : Window
         if (options.DeviceName is not null) _settings.DeviceName = options.DeviceName;
         if (options.Theme is not null) _settings.Theme = options.Theme;
         if (options.Size is not null) _settings.Size = options.Size;
+        if (options.Span is int span) _settings.SpanSeconds = span;
 
         Opacity = _settings.Opacity;
         Topmost = _settings.Topmost;
@@ -91,7 +92,7 @@ public partial class MainWindow : Window
         Loaded += (_, _) =>
         {
             CompositionTarget.Rendering += OnFrame;
-            if (_demo) StartDemo(options.Screenshot);
+            if (_demo) StartDemo(options.Screenshot, options.Record);
             else _monitor.Start();
         };
         Closing += OnClosing;
@@ -510,7 +511,7 @@ public partial class MainWindow : Window
     private static int DemoBpm(double t) =>
         (int)Math.Round(128 + 22 * Math.Sin(t / 70) + 9 * Math.Sin(t / 17 + 1) + 3 * Math.Sin(t / 4.3));
 
-    private void StartDemo(string? screenshot)
+    private void StartDemo(string? screenshot, string? record)
     {
         var start = DateTime.UtcNow;
         for (int s = (int)Chart.SpanSeconds; s > 0; s--)
@@ -522,24 +523,49 @@ public partial class MainWindow : Window
         timer.Start();
         OnMeasurement(new HeartRateMeasurement(DemoBpm(0), true, null, []));
 
-        if (screenshot is null) return;
-        var shotTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-        shotTimer.Tick += (_, _) =>
+        if (screenshot is not null)
         {
-            shotTimer.Stop();
-            CloseButton.BeginAnimation(OpacityProperty, null);
-            CloseButton.Opacity = 0;
-            var root = (FrameworkElement)Content;
-            double scale = 2; // crisp on high-DPI screens
-            var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(
-                (int)(ActualWidth * scale), (int)(ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
-            bmp.Render(root);
-            var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
-            png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
-            using (var file = System.IO.File.Create(screenshot)) png.Save(file);
-            Close();
-        };
-        shotTimer.Start();
+            var shotTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+            shotTimer.Tick += (_, _) =>
+            {
+                shotTimer.Stop();
+                SaveFrame(screenshot, scale: 2); // crisp on high-DPI screens
+                Close();
+            };
+            shotTimer.Start();
+        }
+        else if (record is not null)
+        {
+            // 6 s at ~12 fps (covers the mascot's wave cycle), after 2 s to settle.
+            System.IO.Directory.CreateDirectory(record);
+            const int frames = 72;
+            int n = 0;
+            var recTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(83) };
+            recTimer.Tick += (_, _) =>
+            {
+                SaveFrame(System.IO.Path.Combine(record, $"frame_{n:000}.png"), scale: 1.5);
+                if (++n < frames) return;
+                recTimer.Stop();
+                Close();
+            };
+            var delay = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            delay.Tick += (_, _) => { delay.Stop(); recTimer.Start(); };
+            delay.Start();
+        }
+    }
+
+    /// <summary>Render the widget (without the hover-only close badge) to a PNG.</summary>
+    private void SaveFrame(string path, double scale)
+    {
+        CloseButton.BeginAnimation(OpacityProperty, null);
+        CloseButton.Opacity = 0;
+        var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(
+            (int)(ActualWidth * scale), (int)(ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        bmp.Render((FrameworkElement)Content);
+        var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+        using var file = System.IO.File.Create(path);
+        png.Save(file);
     }
 
     // -- shutdown ------------------------------------------------------------
