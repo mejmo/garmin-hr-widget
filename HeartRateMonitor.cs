@@ -67,6 +67,21 @@ public sealed class HeartRateMonitor : IAsyncDisposable
         await ReleaseAsync();
     }
 
+    /// <summary>One-off scan (used by the installer): the watch's name, or null if none shows up in time.</summary>
+    public static async Task<string?> FindWatchNameAsync(TimeSpan timeout)
+    {
+        using var cts = new CancellationTokenSource(timeout);
+        try
+        {
+            var (_, name) = await new HeartRateMonitor(null).FindAsync(cts.Token);
+            return name;
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Scan until a device advertising the Heart Rate service shows up.</summary>
     private async Task<(ulong Address, string Name)> FindAsync(CancellationToken ct)
     {
