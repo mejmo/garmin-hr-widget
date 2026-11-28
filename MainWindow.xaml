@@ -84,7 +84,8 @@
                 </Grid.ColumnDefinitions>
 
                 <Image x:Name="HeartImage" Grid.Column="0" Width="44" Height="44" Margin="-1,-3,-3,-3"
-                       VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.55">
+                       VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.55"
+                       RenderOptions.BitmapScalingMode="HighQuality">
                     <Image.RenderTransform>
                         <ScaleTransform x:Name="HeartImageScale"/>
                     </Image.RenderTransform>
@@ -163,12 +164,26 @@
                     <Path x:Name="MascotBody" Fill="{DynamicResource Fg}"/>
                     <Path x:Name="MascotHeart" Fill="{DynamicResource Fg}"/>
                 </Canvas>
-                <Image x:Name="GearImage" Width="34" Height="34" Visibility="Collapsed" Opacity="0.9"
-                       RenderTransformOrigin="0.5,0.5">
-                    <Image.RenderTransform>
+                <!-- Vector gear: stays crisp at any size and while turning -->
+                <Path x:Name="GearImage" Width="34" Height="34" Visibility="Collapsed"
+                      RenderTransformOrigin="0.5,0.5" Stroke="#FF2E1E0A" StrokeThickness="1"
+                      StrokeLineJoin="Round">
+                    <Path.Fill>
+                        <RadialGradientBrush GradientOrigin="0.5,0.5" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                            <GradientStop Color="#FFFFE7A8" Offset="0"/>
+                            <GradientStop Color="#FFE0AE52" Offset="0.35"/>
+                            <GradientStop Color="#FFB27628" Offset="0.62"/>
+                            <GradientStop Color="#FFE3B35E" Offset="0.82"/>
+                            <GradientStop Color="#FF6E4718" Offset="1"/>
+                        </RadialGradientBrush>
+                    </Path.Fill>
+                    <Path.Effect>
+                        <DropShadowEffect ShadowDepth="1.2" Direction="300" BlurRadius="3" Opacity="0.7" Color="Black"/>
+                    </Path.Effect>
+                    <Path.RenderTransform>
                         <RotateTransform x:Name="GearRotate"/>
-                    </Image.RenderTransform>
-                </Image>
+                    </Path.RenderTransform>
+                </Path>
             </Grid>
 
             <!-- Footer -->

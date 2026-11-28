@@ -283,7 +283,7 @@ public partial class MainWindow : Window
         MascotHeart.Data = RobotChestGeo;
         GearImage.Visibility = t.Decor == Decor.Gear ? Visibility.Visible : Visibility.Collapsed;
         Chart.Margin = new Thickness(t.Decor == Decor.None ? 0 : 40, 8, 0, 6); // ornament gets its own space
-        if (t.Decor == Decor.Gear && GearImage.Source is null) GearImage.Source = Theme.Asset("steampunk-gear.png");
+        GearImage.Data ??= BuildGear(teeth: 10, rOuter: 17, rRoot: 13.2, rRim: 8.6, rHub: 4.6, spokes: 5, spokeWidth: 3.4);
         Scanlines.Visibility = t.Scanlines ? Visibility.Visible : Visibility.Collapsed;
         Body.Effect = t.Bloom is Color bloom
             ? new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 7, Color = bloom, Opacity = 0.55 }
@@ -321,6 +321,48 @@ public partial class MainWindow : Window
         string[] rows = { ".##.##.", "#######", "#######", ".#####.", "..###..", "...#..." };
         double cell = 24.0 / 7;
         return PixelArt(rows, cell, top: (24 - rows.Length * cell) / 2);
+    }
+
+    /// <summary>Cog wheel centred in a (2 * rOuter) square: toothed ring, spokes and a hub with an axle hole.</summary>
+    private static Geometry BuildGear(int teeth, double rOuter, double rRoot, double rRim, double rHub,
+                                      int spokes, double spokeWidth)
+    {
+        var c = new Point(rOuter, rOuter);
+        Point At(double angle, double r) => new(c.X + r * Math.Cos(angle), c.Y + r * Math.Sin(angle));
+        double step = 2 * Math.PI / teeth;
+
+        var outline = new StreamGeometry();
+        using (var ctx = outline.Open())
+        {
+            for (int i = 0; i < teeth; i++)
+            {
+                double a = i * step;
+                var rootStart = At(a - step * 0.27, rRoot);
+                if (i == 0) ctx.BeginFigure(rootStart, true, true);
+                else ctx.LineTo(rootStart, true, true);
+                ctx.LineTo(At(a - step * 0.15, rOuter), true, true);   // tooth flank up
+                ctx.LineTo(At(a + step * 0.15, rOuter), true, true);   // tooth top
+                ctx.LineTo(At(a + step * 0.27, rRoot), true, true);    // flank down
+                ctx.ArcTo(At(a + step * 0.73, rRoot), new Size(rRoot, rRoot), 0, false,
+                          SweepDirection.Clockwise, true, true);        // root to the next tooth
+            }
+        }
+
+        Geometry gear = new CombinedGeometry(GeometryCombineMode.Exclude, outline, new EllipseGeometry(c, rRim, rRim));
+        for (int i = 0; i < spokes; i++)
+        {
+            var spoke = new RectangleGeometry(new Rect(c.X - spokeWidth / 2, c.Y - rRim - 0.5, spokeWidth, rRim + 0.5))
+            {
+                Transform = new RotateTransform(360.0 * i / spokes, c.X, c.Y),
+            };
+            gear = new CombinedGeometry(GeometryCombineMode.Union, gear, spoke);
+        }
+        gear = new CombinedGeometry(GeometryCombineMode.Union, gear, new EllipseGeometry(c, rHub, rHub));
+        gear = new CombinedGeometry(GeometryCombineMode.Exclude, gear, new EllipseGeometry(c, rHub * 0.42, rHub * 0.42));
+
+        var flat = gear.GetFlattenedPathGeometry(0.02, ToleranceType.Absolute);
+        flat.Freeze();
+        return flat;
     }
 
     /// <summary>Squares for every '#' in the rows.</summary>
