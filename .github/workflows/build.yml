@@ -23,13 +23,14 @@ jobs:
   build:
     runs-on: windows-latest
     env:
-      # Azure Artifact Signing. Secrets: app registration credentials. Variables: account details (see README).
+      # Azure Artifact Signing. Secrets: app registration credentials (see README).
       AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
       AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-      SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT }}
-      SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT }}
-      SIGNING_PROFILE: ${{ vars.AZURE_SIGNING_PROFILE }}
+      # Same signing account as sf-querynator; repository variables override these.
+      SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT || 'https://eus.codesigning.azure.net/' }}
+      SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT || 'Querynator' }}
+      SIGNING_PROFILE: ${{ vars.AZURE_SIGNING_PROFILE || 'SFQuerynator' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -46,10 +47,10 @@ jobs:
           echo "APP_VERSION=$v" >> "$GITHUB_ENV"
           # Windows file versions must be numeric: drop any prerelease suffix.
           echo "FILE_VERSION=${v%%-*}" >> "$GITHUB_ENV"
-          if [ -n "$AZURE_CLIENT_ID" ] && [ -n "$SIGNING_ENDPOINT" ]; then
+          if [ -n "$AZURE_CLIENT_ID" ] && [ -n "$AZURE_CLIENT_SECRET" ] && [ -n "$AZURE_TENANT_ID" ]; then
             echo "SIGN=true" >> "$GITHUB_ENV"
           else
-            echo "::notice::Build is not signed (Azure signing secrets/variables not configured)"
+            echo "::notice::Build is not signed (Azure signing secrets not configured)"
           fi
 
       - name: Publish
