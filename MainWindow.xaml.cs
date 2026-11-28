@@ -16,6 +16,29 @@ public partial class MainWindow : Window
         "C13.09,3.81 14.76,3 16.5,3 C19.58,3 22,5.42 22,8.5 C22,12.28 18.6,15.36 13.45,20.04 Z");
     private static readonly Geometry PixelHeart = BuildPixelHeart();
 
+    // Original pixel robot for the Wasteland design: two frames (arm down / waving) plus a chest light.
+    private static readonly string[] RobotIdle =
+    {
+        "......#......", ".....###.....", "..#########..", "..#.......#..", "..#.##.##.#..", "..#.......#..",
+        "..#..###..#..", "..#########..", "....#####....", ".###########.", "#.#.......#.#", "#.#.......#.#",
+        "#.#.......#.#", "..#########..", "...##...##...", "...##...##...",
+    };
+    private static readonly string[] RobotWave =
+    {
+        "......#......", ".....###.....", "..#########..", "..#.......#..", "..#.##.##.#.#", "..#.......#.#",
+        "..#..###..#.#", "..#########.#", "....#####..#.", ".##########..", "#.#.......#..", "#.#.......#..",
+        "#.#.......#..", "..#########..", "...##...##...", "...##...##...",
+    };
+    private static readonly string[] RobotChest =
+    {
+        "", "", "", "", "", "", "", "", "", "", ".....#.#.....", "....#####....", ".....###.....", "", "", "",
+    };
+    private static readonly Geometry RobotIdleGeo = PixelArt(RobotIdle, 2.4);
+    private static readonly Geometry RobotWaveGeo = PixelArt(RobotWave, 2.4);
+    private static readonly Geometry RobotChestGeo = PixelArt(RobotChest, 2.4);
+    private double _beatPhase;
+    private bool _waving;
+
     private static readonly TimeSpan StaleAfter = TimeSpan.FromSeconds(5);
     private static readonly int[] SpanChoices = { 60, 300, 900, 1800 };
     private static readonly int[] OpacityChoices = { 100, 94, 85, 75, 60 };
@@ -165,6 +188,24 @@ public partial class MainWindow : Window
             ZonePill.Visibility = Visibility.Collapsed;
         }
 
+        // Heartbeat phase (0..1 per beat) drives the picture heart, gear and mascot.
+        if (fresh && _lastBpm > 0) _beatPhase = (_beatPhase + dt * _lastBpm / 60.0) % 1.0;
+        double pulse = fresh ? Math.Pow(Math.Max(0, Math.Cos(_beatPhase * Math.PI * 2)), 12) : 0;
+        if (t.HeartImage is not null)
+        {
+            HeartImageScale.ScaleX = HeartImageScale.ScaleY = 1 + 0.07 * pulse;
+            HeartImage.Opacity = fresh ? 1 : 0.55;
+        }
+        if (t.Decor == Decor.Gear && fresh)
+            GearRotate.Angle = (GearRotate.Angle + dt * _lastBpm / 60.0 * 18) % 360; // one tooth per beat
+        if (t.Decor == Decor.Mascot)
+        {
+            bool wave = fresh && now.Second % 6 < 2 && now.Millisecond / 250 % 2 == 0; // waves now and then
+            if (wave != _waving) { _waving = wave; MascotBody.Data = wave ? RobotWaveGeo : RobotIdleGeo; }
+            MascotHeart.Opacity = 0.35 + 0.65 * pulse;
+            Mascot.Opacity = fresh ? 1 : 0.5;
+        }
+
         // Chart.
         Chart.LineColor = _lineColour;
         Chart.Live = fresh;
@@ -223,12 +264,26 @@ public partial class MainWindow : Window
         Resources["LabelFont"] = t.LabelFont;
         Resources["StatusFont"] = t.StatusFont;
 
-        CardTop.Color = t.CardTop;
-        CardBottom.Color = t.CardBottom;
         StrokeTop.Color = t.StrokeTop;
         StrokeBottom.Color = t.StrokeBottom;
         var radius = new CornerRadius(t.CornerRadius);
         Card.CornerRadius = Wash.CornerRadius = Scanlines.CornerRadius = radius;
+        if (t.CardImage is not null)
+            Card.Background = new ImageBrush(Theme.Asset(t.CardImage)) { Stretch = Stretch.Fill };
+        else
+            Card.Background = new LinearGradientBrush(
+                new GradientStopCollection { new(t.CardTop, 0), new(t.CardBottom, 1) }, new Point(0, 0), new Point(0.4, 1));
+
+        HeartImage.Source = t.HeartImage is null ? null : Theme.Asset(t.HeartImage);
+        HeartImage.Visibility = t.HeartImage is null ? Visibility.Collapsed : Visibility.Visible;
+        HeartVector.Visibility = t.HeartImage is null ? Visibility.Visible : Visibility.Collapsed;
+
+        Mascot.Visibility = t.Decor == Decor.Mascot ? Visibility.Visible : Visibility.Collapsed;
+        MascotBody.Data = RobotIdleGeo;
+        MascotHeart.Data = RobotChestGeo;
+        GearImage.Visibility = t.Decor == Decor.Gear ? Visibility.Visible : Visibility.Collapsed;
+        Chart.Margin = new Thickness(t.Decor == Decor.None ? 0 : 40, 8, 0, 6); // ornament gets its own space
+        if (t.Decor == Decor.Gear && GearImage.Source is null) GearImage.Source = Theme.Asset("steampunk-gear.png");
         Scanlines.Visibility = t.Scanlines ? Visibility.Visible : Visibility.Collapsed;
         Body.Effect = t.Bloom is Color bloom
             ? new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 7, Color = bloom, Opacity = 0.55 }
@@ -263,12 +318,18 @@ public partial class MainWindow : Window
     /// <summary>Pixel-art heart on the same 24 x 24 canvas as the smooth one.</summary>
     private static Geometry BuildPixelHeart()
     {
-        string[] rows = { ".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..." };
-        double cell = 24.0 / 7, top = (24 - rows.Length * cell) / 2;
+        string[] rows = { ".##.##.", "#######", "#######", ".#####.", "..###..", "...#..." };
+        double cell = 24.0 / 7;
+        return PixelArt(rows, cell, top: (24 - rows.Length * cell) / 2);
+    }
+
+    /// <summary>Squares for every '#' in the rows.</summary>
+    private static Geometry PixelArt(string[] rows, double cell, double top = 0)
+    {
         var group = new GeometryGroup();
         for (int r = 0; r < rows.Length; r++)
             for (int c = 0; c < rows[r].Length; c++)
-                if (rows[r][c] == 'X')
+                if (rows[r][c] == '#')
                     group.Children.Add(new RectangleGeometry(new Rect(c * cell, top + r * cell, cell + 0.05, cell + 0.05)));
         group.Freeze();
         return group;
@@ -421,6 +482,8 @@ public partial class MainWindow : Window
         shotTimer.Tick += (_, _) =>
         {
             shotTimer.Stop();
+            CloseButton.BeginAnimation(OpacityProperty, null);
+            CloseButton.Opacity = 0;
             var root = (FrameworkElement)Content;
             double scale = 2; // crisp on high-DPI screens
             var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(

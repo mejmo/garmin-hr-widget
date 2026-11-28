@@ -12,7 +12,7 @@ public partial class App : Application
     }
 }
 
-/// <summary>Command-line options: --max-hr 188, --name fenix, --theme classic|wasteland|neon,
+/// <summary>Command-line options: --max-hr 188, --name fenix, --theme classic|wasteland|steampunk,
 /// --size normal|small, --demo (simulated data, no Bluetooth),
 /// --screenshot file.png (with --demo: save the widget as a PNG after a few seconds, then quit).</summary>
 public sealed record Options(int? MaxHr, string? DeviceName, bool Demo = false, string? Screenshot = null,

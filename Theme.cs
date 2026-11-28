@@ -2,6 +2,9 @@ using System.Windows.Media;
 
 namespace HeartRateWidget;
 
+/// <summary>Extra ornament at the left of the chart.</summary>
+public enum Decor { None, Mascot, Gear }
+
 /// <summary>One look for the widget: colours, fonts, heart shape and chart style.</summary>
 public sealed class Theme
 {
@@ -18,6 +21,11 @@ public sealed class Theme
     /// <summary>Phosphor bloom over all content (null = none).</summary>
     public Color? Bloom { get; init; }
     public byte WashAlpha { get; init; } = 0x38;
+    /// <summary>Card background picture from Assets (null = gradient).</summary>
+    public string? CardImage { get; init; }
+    /// <summary>Heart picture from Assets (null = vector heart).</summary>
+    public string? HeartImage { get; init; }
+    public Decor Decor { get; init; }
 
     // Text
     public required Color Fg { get; init; }
@@ -82,33 +90,36 @@ public sealed class Theme
             (0.50, C(0xFF2E9E50)), (0.60, C(0xFF3CC966)), (0.70, C(0xFF4DFF8C)),
             (0.80, C(0xFFA8FF7A)), (0.90, C(0xFFE6FF9E)),
         },
+        Decor = Decor.Mascot,
         Smooth = false, LineGlow = true, FillAlpha = 0x30,
         GridColor = C(0x302CFF7A), VerticalGrid = true,
     };
 
-    /// <summary>Synthwave: purple night, pink-to-cyan neon line, retro grid.</summary>
-    public static readonly Theme Neon = new()
+    /// <summary>Riveted brass plate, clockwork heart and a gear that turns with the heart rate.</summary>
+    public static readonly Theme Steampunk = new()
     {
-        Id = "neon", Label = "Neon",
-        CardTop = C(0xF42A0E4A), CardBottom = C(0xF80C0322),
-        StrokeTop = C(0x99FF4FD8), StrokeBottom = C(0x6629E0FF),
-        CornerRadius = 16, WashAlpha = 0x48,
-        Fg = C(0xFFFFF2FD), Dim = C(0xFFB49AD0),
-        NumberFont = new("Bahnschrift SemiBold"), LabelFont = new("Bahnschrift"), StatusFont = new("Bahnschrift"),
-        NumberSkew = -10,
-        Accent = C(0xFFFF2E97), HeartGlow = C(0xFF00E5FF), HeartShine = 0.35,
-        Ok = C(0xFF00E5FF), Warn = C(0xFFFFB13D), Bad = C(0xFFFF3D5A),
+        Id = "steampunk", Label = "Steampunk",
+        CardTop = C(0xFF2A2116), CardBottom = C(0xFF15100A),
+        StrokeTop = C(0xCCD4A256), StrokeBottom = C(0x88835A2A),
+        CornerRadius = 10, WashAlpha = 0x26,
+        CardImage = "steampunk-plate.jpg", HeartImage = "steampunk-heart.png", Decor = Decor.Gear,
+        Fg = C(0xFFF6E7C8), Dim = C(0xFFC4A46A),
+        NumberFont = new("Palatino Linotype"), LabelFont = new("Constantia"), StatusFont = new("Constantia"),
+        Accent = C(0xFFE8663A),
+        Ok = C(0xFF9CC46A), Warn = C(0xFFE6A93A), Bad = C(0xFFE0432E),
         Zones = new[]
         {
-            (0.50, C(0xFF9A8CFF)), (0.60, C(0xFF00E5FF)), (0.70, C(0xFF3DFFB8)),
-            (0.80, C(0xFFFFB13D)), (0.90, C(0xFFFF2E97)),
+            (0.50, C(0xFFB8AE98)), (0.60, C(0xFF5FB3AC)), (0.70, C(0xFFD9B04E)),
+            (0.80, C(0xFFE8843A)), (0.90, C(0xFFE0432E)),
         },
-        FillAlpha = 0x60,
-        GridColor = C(0x3329E0FF), VerticalGrid = true,
-        LineStart = C(0xFF00E5FF),
+        FillAlpha = 0x50,
+        GridColor = C(0x40D4A256), VerticalGrid = true,
     };
 
-    public static readonly Theme[] All = { Classic, Wasteland, Neon };
+    public static readonly Theme[] All = { Classic, Wasteland, Steampunk };
 
     public static Theme Find(string? id) => All.FirstOrDefault(t => t.Id == id) ?? Classic;
+
+    public static System.Windows.Media.Imaging.BitmapImage Asset(string file) =>
+        new(new Uri($"pack://application:,,,/Assets/{file}"));
 }

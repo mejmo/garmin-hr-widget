@@ -83,7 +83,13 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <Viewbox Grid.Column="0" Width="38" Height="38" VerticalAlignment="Center" Margin="2,0,0,0">
+                <Image x:Name="HeartImage" Grid.Column="0" Width="44" Height="44" Margin="-1,-3,-3,-3"
+                       VerticalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.55">
+                    <Image.RenderTransform>
+                        <ScaleTransform x:Name="HeartImageScale"/>
+                    </Image.RenderTransform>
+                </Image>
+                <Viewbox x:Name="HeartVector" Grid.Column="0" Width="38" Height="38" VerticalAlignment="Center" Margin="2,0,0,0">
                     <Canvas Width="24" Height="24">
                         <Path x:Name="Heart"
                               Data="M12,21.35 L10.55,20.03 C5.4,15.36 2,12.28 2,8.5 C2,5.42 4.42,3 7.5,3 C9.24,3 10.91,3.81 12,5.09 C13.09,3.81 14.76,3 16.5,3 C19.58,3 22,5.42 22,8.5 C22,12.28 18.6,15.36 13.45,20.04 Z">
@@ -149,6 +155,21 @@
                     </LinearGradientBrush>
                 </local:HeartRateChart.OpacityMask>
             </local:HeartRateChart>
+
+            <!-- Ornament at the faded left end of the chart: mascot (Wasteland) or gear (Steampunk) -->
+            <Grid Grid.Row="1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,4"
+                  IsHitTestVisible="False">
+                <Canvas x:Name="Mascot" Width="31" Height="38" Visibility="Collapsed">
+                    <Path x:Name="MascotBody" Fill="{DynamicResource Fg}"/>
+                    <Path x:Name="MascotHeart" Fill="{DynamicResource Fg}"/>
+                </Canvas>
+                <Image x:Name="GearImage" Width="34" Height="34" Visibility="Collapsed" Opacity="0.9"
+                       RenderTransformOrigin="0.5,0.5">
+                    <Image.RenderTransform>
+                        <RotateTransform x:Name="GearRotate"/>
+                    </Image.RenderTransform>
+                </Image>
+            </Grid>
 
             <!-- Footer -->
             <DockPanel Grid.Row="2">

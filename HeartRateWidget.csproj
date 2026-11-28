@@ -31,6 +31,7 @@
 
   <ItemGroup>
     <None Remove="installer\**;docs\**" />
+    <Resource Include="Assets\**" />
   </ItemGroup>
 
 </Project>
