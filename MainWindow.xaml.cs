@@ -285,9 +285,12 @@ public partial class MainWindow : Window
         Chart.Margin = new Thickness(t.Decor == Decor.None ? 0 : 40, 8, 0, 6); // ornament gets its own space
         GearImage.Data ??= BuildGear(teeth: 10, rOuter: 17, rRoot: 13.2, rRim: 8.6, rHub: 4.6, spokes: 5, spokeWidth: 3.4);
         Scanlines.Visibility = t.Scanlines ? Visibility.Visible : Visibility.Collapsed;
+        Body.Margin = t.Padding;
         Body.Effect = t.Bloom is Color bloom
             ? new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 7, Color = bloom, Opacity = 0.55 }
-            : null;
+            : t.TextShadow
+                ? new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 1, Direction = 270, BlurRadius = 5, Color = Colors.Black, Opacity = 0.95 }
+                : null;
 
         NumberSkew.AngleX = t.NumberSkew;
         Heart.Data = t.PixelHeart ? PixelHeart : SmoothHeart;

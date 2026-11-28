@@ -20,12 +20,16 @@ public sealed class Theme
     public bool Scanlines { get; init; }
     /// <summary>Phosphor bloom over all content (null = none).</summary>
     public Color? Bloom { get; init; }
+    /// <summary>Dark shadow under all content, for busy card pictures.</summary>
+    public bool TextShadow { get; init; }
     public byte WashAlpha { get; init; } = 0x38;
     /// <summary>Card background picture from Assets (null = gradient).</summary>
     public string? CardImage { get; init; }
     /// <summary>Heart picture from Assets (null = vector heart).</summary>
     public string? HeartImage { get; init; }
     public Decor Decor { get; init; }
+    /// <summary>Space between the card edge and the content (thicker frames need more).</summary>
+    public System.Windows.Thickness Padding { get; init; } = new(18, 14, 18, 12);
 
     // Text
     public required Color Fg { get; init; }
@@ -103,6 +107,7 @@ public sealed class Theme
         StrokeTop = C(0xCCD4A256), StrokeBottom = C(0x88835A2A),
         CornerRadius = 10, WashAlpha = 0x26,
         CardImage = "steampunk-plate.jpg", HeartImage = "steampunk-heart.png", Decor = Decor.Gear,
+        Padding = new(24, 19, 26, 17), TextShadow = true,
         Fg = C(0xFFF6E7C8), Dim = C(0xFFC4A46A),
         NumberFont = new("Palatino Linotype"), LabelFont = new("Constantia"), StatusFont = new("Constantia"),
         Accent = C(0xFFE8663A),
