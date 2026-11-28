@@ -83,13 +83,6 @@ dotnet publish -c Release -r win-x64 -o publish
 
 Produces a single self-contained `publish\HeartRateWidget.exe` (.NET 9 SDK needed to build, nothing to run it).
 
-## Releases
-
-Push a tag such as `v0.2.0`: GitHub Actions builds the app, signs the exe and the Inno Setup installer with Azure
-Artifact Signing and attaches the installer to the Release. Signing needs repository secrets `AZURE_TENANT_ID`,
-`AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET`; without them the build is unsigned. The signing account and certificate
-profile are set in the workflow (variables `AZURE_SIGNING_ENDPOINT`, `AZURE_SIGNING_ACCOUNT`, `AZURE_SIGNING_PROFILE`
-override them).
 
 ## License
 
