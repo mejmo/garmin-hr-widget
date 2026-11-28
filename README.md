@@ -1,4 +1,21 @@
-# Heart Rate Widget
+<p align="center">
+  <img src="docs/logo.svg" width="112" alt="Heart Rate Widget logo">
+</p>
+
+<h1 align="center">Heart Rate Widget</h1>
+
+<p align="center">Live heart rate from your Garmin watch, always on top of your Windows desktop.</p>
+
+<p align="center">
+  <a href="../../actions/workflows/ci.yml"><img src="https://github.com/mejmo/garmin-hr-widget/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="../../actions/workflows/build.yml"><img src="https://github.com/mejmo/garmin-hr-widget/actions/workflows/build.yml/badge.svg" alt="Build installer"></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/download-installer-FF3D68?logo=windows&logoColor=white" alt="Download installer"></a>
+  <br>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white" alt="Windows 10 | 11">
+  <img src="https://img.shields.io/badge/.NET-9-512BD4?logo=dotnet&logoColor=white" alt=".NET 9">
+  <img src="https://img.shields.io/badge/Bluetooth-LE-0082FC?logo=bluetooth&logoColor=white" alt="Bluetooth LE">
+  <img src="https://img.shields.io/badge/code%20signing-Azure-0089D6?logo=microsoftazure&logoColor=white" alt="Signed with Azure Artifact Signing">
+</p>
 
 A small always-on-top Windows widget that shows your live heart rate from a Garmin watch, with a smooth scrolling
 chart. It reads the watch directly over Bluetooth LE: no Garmin Connect, no cloud, no login.
