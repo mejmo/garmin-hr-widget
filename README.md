@@ -3,7 +3,9 @@
 A small always-on-top Windows widget that shows your live heart rate from a Garmin watch, with a smooth scrolling
 chart. It reads the watch directly over Bluetooth LE: no Garmin Connect, no cloud, no login.
 
-<p align="center"><img src="docs/screenshot.png" width="356" alt="Heart Rate Widget showing 139 bpm, zone 3, and a five-minute chart"></p>
+| Classic | Wasteland | Neon |
+|:---:|:---:|:---:|
+| <img src="docs/classic.png" width="270" alt="Classic design: dark glass card, red heart, green chart"> | <img src="docs/wasteland.png" width="270" alt="Wasteland design: green phosphor terminal with pixel heart and scanlines"> | <img src="docs/neon.png" width="270" alt="Neon design: synthwave purple card with neon chart and grid"> |
 
 ## Install
 
@@ -20,9 +22,12 @@ Broadcast Heart Rate**. Any watch or strap that broadcasts the standard Bluetoot
 ## Using it
 
 - **Move:** drag with the left mouse button. **Transparency:** mouse wheel.
-- **Right-click:** chart span (1 / 5 / 15 / 30 min), opacity, heart-rate zones (max HR), always on top, Quit.
+- **Close:** the × that appears on the top-left corner when you hover, or Close in the right-click menu.
+- **Right-click:** design (Classic, Wasteland, Neon), size (Normal, Small), chart span (1 / 5 / 15 / 30 min),
+  opacity, heart-rate zones (max HR), always on top, Close.
 - **Status dot:** green = live data, amber = searching or connecting, red = error. It reconnects by itself.
-- Quit with **Quit** or Alt+F4 rather than killing the process, so the watch's Bluetooth link is released.
+- Close it with the × or **Close** (or Alt+F4) rather than killing the process, so the watch's Bluetooth link is
+  released.
 
 Options (remembered once set):
 
@@ -30,7 +35,9 @@ Options (remembered once set):
 |---|---|
 | `--max-hr 188` | Colour the chart and badge by heart-rate zone |
 | `--name fenix` | Connect only to a device whose name contains this text |
-| `--demo` | Simulated data, no Bluetooth |
+| `--theme neon` | Design: `classic`, `wasteland` or `neon` |
+| `--size small` | Size: `normal` or `small` |
+| `--demo` | Simulated data, no Bluetooth (doesn't change saved settings) |
 
 Settings live in `%APPDATA%\HeartRateWidget\settings.json`.
 

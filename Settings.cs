@@ -13,6 +13,11 @@ public sealed class Settings
     public int? MaxHr { get; set; }
     public string? DeviceName { get; set; }
     public bool Topmost { get; set; } = true;
+    public string Theme { get; set; } = "classic";
+    public string Size { get; set; } = "normal";
+
+    /// <summary>False in demo mode, so trying things out never changes the real settings.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool Persist { get; set; } = true;
 
     private static readonly string FilePath = System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -32,6 +37,7 @@ public sealed class Settings
 
     public void Save()
     {
+        if (!Persist) return;
         try
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(FilePath)!);

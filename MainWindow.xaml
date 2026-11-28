@@ -6,36 +6,51 @@
         Width="356" Height="200"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False"
-        FontFamily="Bahnschrift" UseLayoutRounding="True"
+        FontFamily="{DynamicResource LabelFont}" UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="ClearType"
         MouseLeftButtonDown="OnDragStart" MouseWheel="OnWheel">
 
     <Window.ContextMenu>
         <ContextMenu>
+            <MenuItem Header="Design" x:Name="ThemeMenu"/>
+            <MenuItem Header="Size" x:Name="SizeMenu"/>
             <MenuItem Header="Chart span" x:Name="SpanMenu"/>
             <MenuItem Header="Opacity" x:Name="OpacityMenu"/>
             <MenuItem Header="Zones (max heart rate)" x:Name="ZonesMenu"/>
             <MenuItem Header="Always on top" x:Name="TopmostItem" IsCheckable="True" Click="OnTopmostClick"/>
             <Separator/>
-            <MenuItem Header="Quit" Click="OnQuitClick"/>
+            <MenuItem Header="Close" Click="OnQuitClick"/>
         </ContextMenu>
     </Window.ContextMenu>
 
-    <!-- 12 px margin leaves room for the drop shadow. -->
+    <Window.Resources>
+        <SolidColorBrush x:Key="Fg" Color="#F5F7FA"/>
+        <SolidColorBrush x:Key="Dim" Color="#8A93A3"/>
+        <FontFamily x:Key="NumberFont">Bahnschrift SemiBold</FontFamily>
+        <FontFamily x:Key="LabelFont">Bahnschrift</FontFamily>
+        <FontFamily x:Key="StatusFont">Segoe UI</FontFamily>
+    </Window.Resources>
+
+    <!-- Scaled as a whole for the Small size. -->
+    <Grid>
+    <Grid.LayoutTransform>
+        <ScaleTransform x:Name="RootScale" ScaleX="1" ScaleY="1"/>
+    </Grid.LayoutTransform>
+    <!-- 12 px margin leaves room for the drop shadow and the close badge. -->
     <Grid Margin="12">
 
         <!-- Card -->
-        <Border CornerRadius="22" BorderThickness="1">
+        <Border x:Name="Card" CornerRadius="22" BorderThickness="1">
             <Border.BorderBrush>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                    <GradientStop Color="#33FFFFFF" Offset="0"/>
-                    <GradientStop Color="#0DFFFFFF" Offset="1"/>
+                    <GradientStop x:Name="StrokeTop" Color="#33FFFFFF" Offset="0"/>
+                    <GradientStop x:Name="StrokeBottom" Color="#0DFFFFFF" Offset="1"/>
                 </LinearGradientBrush>
             </Border.BorderBrush>
             <Border.Background>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="0.4,1">
-                    <GradientStop Color="#F21E2433" Offset="0"/>
-                    <GradientStop Color="#F70B0E15" Offset="1"/>
+                    <GradientStop x:Name="CardTop" Color="#F21E2433" Offset="0"/>
+                    <GradientStop x:Name="CardBottom" Color="#F70B0E15" Offset="1"/>
                 </LinearGradientBrush>
             </Border.Background>
             <Border.Effect>
@@ -44,7 +59,7 @@
         </Border>
 
         <!-- Zone-tinted glow behind the heart and number -->
-        <Border CornerRadius="22" IsHitTestVisible="False">
+        <Border x:Name="Wash" CornerRadius="22" IsHitTestVisible="False">
             <Border.Background>
                 <RadialGradientBrush Center="0.16,0.18" GradientOrigin="0.16,0.18" RadiusX="0.75" RadiusY="1.1">
                     <GradientStop x:Name="WashStop" Color="#40FF3D68" Offset="0"/>
@@ -53,7 +68,7 @@
             </Border.Background>
         </Border>
 
-        <Grid Margin="18,14,18,12">
+        <Grid x:Name="Body" Margin="18,14,18,12">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
@@ -87,34 +102,38 @@
                 </Viewbox>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                    <TextBlock x:Name="BpmText" Text="--" FontFamily="Bahnschrift SemiBold" FontSize="48"
-                               Foreground="{StaticResource Fg}" VerticalAlignment="Center"
-                               Margin="0,-6,0,-4"/>
-                    <TextBlock Text="BPM" FontSize="12" Foreground="{StaticResource Dim}"
+                    <TextBlock x:Name="BpmText" Text="--" FontFamily="{DynamicResource NumberFont}" FontSize="48"
+                               Foreground="{DynamicResource Fg}" VerticalAlignment="Center"
+                               Margin="0,-6,0,-4" RenderTransformOrigin="0,1">
+                        <TextBlock.RenderTransform>
+                            <SkewTransform x:Name="NumberSkew"/>
+                        </TextBlock.RenderTransform>
+                    </TextBlock>
+                    <TextBlock Text="BPM" FontSize="12" Foreground="{DynamicResource Dim}"
                                VerticalAlignment="Bottom" Margin="6,0,0,10"/>
                 </StackPanel>
 
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
                     <Border x:Name="ZonePill" CornerRadius="9" Padding="9,2,9,2" HorizontalAlignment="Right"
                             Margin="0,0,0,6" Visibility="Collapsed" Background="#33FF3D68">
-                        <TextBlock x:Name="ZoneText" Text="ZONE 1" FontFamily="Bahnschrift SemiBold" FontSize="10"
+                        <TextBlock x:Name="ZoneText" Text="ZONE 1" FontFamily="{DynamicResource NumberFont}" FontSize="10"
                                    Foreground="#FF3D68"/>
                     </Border>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <StackPanel Margin="0,0,14,0">
-                            <TextBlock Text="MIN" FontSize="9" Foreground="{StaticResource Dim}" HorizontalAlignment="Right"/>
-                            <TextBlock x:Name="MinText" Text="–" FontFamily="Bahnschrift SemiBold" FontSize="16"
-                                       Foreground="{StaticResource Fg}" HorizontalAlignment="Right"/>
+                            <TextBlock Text="MIN" FontSize="9" Foreground="{DynamicResource Dim}" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="MinText" Text="–" FontFamily="{DynamicResource NumberFont}" FontSize="16"
+                                       Foreground="{DynamicResource Fg}" HorizontalAlignment="Right"/>
                         </StackPanel>
                         <StackPanel Margin="0,0,14,0">
-                            <TextBlock Text="AVG" FontSize="9" Foreground="{StaticResource Dim}" HorizontalAlignment="Right"/>
-                            <TextBlock x:Name="AvgText" Text="–" FontFamily="Bahnschrift SemiBold" FontSize="16"
-                                       Foreground="{StaticResource Fg}" HorizontalAlignment="Right"/>
+                            <TextBlock Text="AVG" FontSize="9" Foreground="{DynamicResource Dim}" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="AvgText" Text="–" FontFamily="{DynamicResource NumberFont}" FontSize="16"
+                                       Foreground="{DynamicResource Fg}" HorizontalAlignment="Right"/>
                         </StackPanel>
                         <StackPanel>
-                            <TextBlock Text="MAX" FontSize="9" Foreground="{StaticResource Dim}" HorizontalAlignment="Right"/>
-                            <TextBlock x:Name="MaxText" Text="–" FontFamily="Bahnschrift SemiBold" FontSize="16"
-                                       Foreground="{StaticResource Fg}" HorizontalAlignment="Right"/>
+                            <TextBlock Text="MAX" FontSize="9" Foreground="{DynamicResource Dim}" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="MaxText" Text="–" FontFamily="{DynamicResource NumberFont}" FontSize="16"
+                                       Foreground="{DynamicResource Fg}" HorizontalAlignment="Right"/>
                         </StackPanel>
                     </StackPanel>
                 </StackPanel>
@@ -134,16 +153,46 @@
             <!-- Footer -->
             <DockPanel Grid.Row="2">
                 <TextBlock x:Name="SpanText" DockPanel.Dock="Right" Text="5 MIN" FontSize="10"
-                           Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
+                           Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
                 <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="#FFB020" VerticalAlignment="Center">
                     <Ellipse.Effect>
                         <DropShadowEffect x:Name="StatusGlow" ShadowDepth="0" BlurRadius="6" Color="#FFB020" Opacity="0.9"/>
                     </Ellipse.Effect>
                 </Ellipse>
-                <TextBlock x:Name="StatusText" Text="Starting…" FontFamily="Segoe UI" FontSize="10.5"
-                           Foreground="{StaticResource Dim}" Margin="7,0,8,0" VerticalAlignment="Center"
+                <TextBlock x:Name="StatusText" Text="Starting…" FontFamily="{DynamicResource StatusFont}" FontSize="10.5"
+                           Foreground="{DynamicResource Dim}" Margin="7,0,8,0" VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"/>
             </DockPanel>
         </Grid>
+
+        <!-- CRT scanlines (Wasteland) -->
+        <Border x:Name="Scanlines" CornerRadius="22" IsHitTestVisible="False" Visibility="Collapsed">
+            <Border.Background>
+                <DrawingBrush TileMode="Tile" Stretch="None" Viewport="0,0,4,3" ViewportUnits="Absolute"
+                              Viewbox="0,0,4,3" ViewboxUnits="Absolute">
+                    <DrawingBrush.Drawing>
+                        <DrawingGroup>
+                            <GeometryDrawing Brush="#01000000">
+                                <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,4,3"/></GeometryDrawing.Geometry>
+                            </GeometryDrawing>
+                            <GeometryDrawing Brush="#55000000">
+                                <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,4,1"/></GeometryDrawing.Geometry>
+                            </GeometryDrawing>
+                        </DrawingGroup>
+                    </DrawingBrush.Drawing>
+                </DrawingBrush>
+            </Border.Background>
+        </Border>
+
+        <!-- Close badge on the top-left corner, shown on hover -->
+        <Border x:Name="CloseButton" Width="20" Height="20" CornerRadius="10" Margin="-7,-7,0,0"
+                HorizontalAlignment="Left" VerticalAlignment="Top" Opacity="0" Cursor="Hand"
+                BorderThickness="1" ToolTip="Close"
+                MouseLeftButtonDown="OnCloseButtonDown">
+            <Path Data="M0,0 L7,7 M7,0 L0,7" Stroke="{DynamicResource Fg}" StrokeThickness="1.6"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+    </Grid>
     </Grid>
 </Window>

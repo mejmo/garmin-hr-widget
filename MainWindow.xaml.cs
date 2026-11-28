@@ -8,21 +8,14 @@ namespace HeartRateWidget;
 
 public partial class MainWindow : Window
 {
-    // Palette.
-    private static readonly Color Accent = Color.FromRgb(0xFF, 0x3D, 0x68);
-    private static readonly Color Dim = Color.FromRgb(0x8A, 0x93, 0xA3);
-    private static readonly Color Ok = Color.FromRgb(0x37, 0xD6, 0x7A);
-    private static readonly Color Warn = Color.FromRgb(0xFF, 0xB0, 0x20);
-    private static readonly Color Bad = Color.FromRgb(0xFF, 0x5A, 0x5A);
-    /// <summary>Garmin-style zones: start as fraction of max HR, colour.</summary>
-    private static readonly (double Start, Color Colour)[] Zones =
-    {
-        (0.50, Color.FromRgb(0xA3, 0xAD, 0xBB)),
-        (0.60, Color.FromRgb(0x3D, 0x9D, 0xF3)),
-        (0.70, Color.FromRgb(0x37, 0xD6, 0x7A)),
-        (0.80, Color.FromRgb(0xFF, 0x9F, 0x1A)),
-        (0.90, Color.FromRgb(0xFF, 0x3D, 0x68)),
-    };
+    private const double BaseWidth = 356, BaseHeight = 200;
+    private static readonly (string Id, string Label, double Scale)[] Sizes =
+        { ("normal", "Normal", 1.0), ("small", "Small", 0.75) };
+    private static readonly Geometry SmoothHeart = Geometry.Parse(
+        "M12,21.35 L10.55,20.03 C5.4,15.36 2,12.28 2,8.5 C2,5.42 4.42,3 7.5,3 C9.24,3 10.91,3.81 12,5.09 " +
+        "C13.09,3.81 14.76,3 16.5,3 C19.58,3 22,5.42 22,8.5 C22,12.28 18.6,15.36 13.45,20.04 Z");
+    private static readonly Geometry PixelHeart = BuildPixelHeart();
+
     private static readonly TimeSpan StaleAfter = TimeSpan.FromSeconds(5);
     private static readonly int[] SpanChoices = { 60, 300, 900, 1800 };
     private static readonly int[] OpacityChoices = { 100, 94, 85, 75, 60 };
@@ -31,6 +24,7 @@ public partial class MainWindow : Window
     private readonly Settings _settings;
     private readonly HeartRateMonitor _monitor;
     private readonly bool _demo;
+    private Theme _theme = Theme.Classic;
 
     private DateTime _lastSampleTime = DateTime.MinValue;
     private int _lastBpm;
@@ -41,8 +35,8 @@ public partial class MainWindow : Window
     private DateTime _lastFrame = DateTime.UtcNow;
     private DateTime _lastStats = DateTime.MinValue;
     private double _shownBpm = double.NaN;
-    private Color _lineColour = Accent;
-    private Color _heartColour = Accent;
+    private Color _lineColour;
+    private Color _heartColour;
     private bool _closing;
 
     public MainWindow(Options options)
@@ -51,13 +45,18 @@ public partial class MainWindow : Window
 
         _settings = Settings.Load();
         _demo = options.Demo;
+        _settings.Persist = !_demo;
         if (options.MaxHr is not null) _settings.MaxHr = options.MaxHr;
         if (options.DeviceName is not null) _settings.DeviceName = options.DeviceName;
+        if (options.Theme is not null) _settings.Theme = options.Theme;
+        if (options.Size is not null) _settings.Size = options.Size;
 
         Opacity = _settings.Opacity;
         Topmost = _settings.Topmost;
         TopmostItem.IsChecked = _settings.Topmost;
         Chart.SpanSeconds = _settings.SpanSeconds;
+        ApplyTheme(Theme.Find(_settings.Theme));
+        ApplySize(anchor: false);
         PlaceWindow();
         BuildMenus();
         UpdateSpanText();
@@ -73,6 +72,8 @@ public partial class MainWindow : Window
             else _monitor.Start();
         };
         Closing += OnClosing;
+        MouseEnter += (_, _) => FadeCloseButton(1);
+        MouseLeave += (_, _) => FadeCloseButton(0);
         LocationChanged += (_, _) => { _settings.Left = Left; _settings.Top = Top; };
     }
 
@@ -104,12 +105,13 @@ public partial class MainWindow : Window
     private (int Zone, Color Colour) ZoneOf(int bpm)
     {
         int? maxHr = _settings.MaxHr ?? (_demo ? 190 : null);
-        if (maxHr is not int max || max <= 0) return (-1, Accent);
+        if (maxHr is not int max || max <= 0) return (-1, _theme.Accent);
         int zone = 0;
-        Color colour = Accent;
-        for (int i = 0; i < Zones.Length; i++)
+        Color colour = _theme.Accent;
+        var zones = _theme.Zones;
+        for (int i = 0; i < zones.Length; i++)
         {
-            if (bpm >= Zones[i].Start * max) { zone = i + 1; colour = Zones[i].Colour; }
+            if (bpm >= zones[i].Start * max) { zone = i + 1; colour = zones[i].Colour; }
         }
         return (zone, colour);
     }
@@ -123,17 +125,18 @@ public partial class MainWindow : Window
         bool fresh = Fresh(now);
 
         // Colours ease toward their targets.
-        var (zone, zoneColour) = fresh ? ZoneOf(_lastBpm) : (-1, Dim);
+        var t = _theme;
+        var (zone, zoneColour) = fresh ? ZoneOf(_lastBpm) : (-1, t.Dim);
         double ease = 1 - Math.Exp(-dt * 5);
-        _lineColour = Lerp(_lineColour, fresh ? zoneColour : Dim, ease);
-        _heartColour = Lerp(_heartColour, fresh ? Accent : Dim, ease);
+        _lineColour = Lerp(_lineColour, fresh ? zoneColour : t.Dim, ease);
+        _heartColour = Lerp(_heartColour, fresh ? t.Accent : t.Dim, ease);
 
         // Static heart with a steady glow (only the colour eases).
-        HeartLight.Color = Lerp(_heartColour, Colors.White, 0.5);
+        HeartLight.Color = Lerp(_heartColour, Colors.White, t.HeartShine);
         HeartDark.Color = Lerp(_heartColour, Colors.Black, 0.12);
-        HeartGlow.Color = _heartColour;
+        HeartGlow.Color = fresh && t.HeartGlow is Color g ? g : _heartColour;
         HeartGlow.Opacity = fresh ? 0.7 : 0.25;
-        WashStop.Color = WithAlpha(_lineColour, (byte)(fresh ? 0x38 : 0x14));
+        WashStop.Color = WithAlpha(_lineColour, (byte)(fresh ? t.WashAlpha : 0x14));
 
         // Number glides to the new value.
         if (fresh)
@@ -186,17 +189,17 @@ public partial class MainWindow : Window
         Color dot;
         if (_state == LinkState.Connected && fresh)
         {
-            dot = Ok;
-            if (_contact == false) { text = "No skin contact"; dot = Warn; }
+            dot = _theme.Ok;
+            if (_contact == false) { text = "No skin contact"; dot = _theme.Warn; }
         }
         else if (_state == LinkState.Connected)
         {
-            dot = Warn;
+            dot = _theme.Warn;
             text = "Connected · waiting for data";
         }
         else
         {
-            dot = _state == LinkState.Error ? Bad : Warn;
+            dot = _state == LinkState.Error ? _theme.Bad : _theme.Warn;
         }
         StatusText.Text = text;
         StatusDot.Fill = new SolidColorBrush(dot);
@@ -209,9 +212,108 @@ public partial class MainWindow : Window
 
     private static Color WithAlpha(Color c, byte a) => Color.FromArgb(a, c.R, c.G, c.B);
 
+    // -- themes & sizes ------------------------------------------------------
+    private void ApplyTheme(Theme t)
+    {
+        _theme = t;
+        _settings.Theme = t.Id;
+        Resources["Fg"] = new SolidColorBrush(t.Fg);
+        Resources["Dim"] = new SolidColorBrush(t.Dim);
+        Resources["NumberFont"] = t.NumberFont;
+        Resources["LabelFont"] = t.LabelFont;
+        Resources["StatusFont"] = t.StatusFont;
+
+        CardTop.Color = t.CardTop;
+        CardBottom.Color = t.CardBottom;
+        StrokeTop.Color = t.StrokeTop;
+        StrokeBottom.Color = t.StrokeBottom;
+        var radius = new CornerRadius(t.CornerRadius);
+        Card.CornerRadius = Wash.CornerRadius = Scanlines.CornerRadius = radius;
+        Scanlines.Visibility = t.Scanlines ? Visibility.Visible : Visibility.Collapsed;
+        Body.Effect = t.Bloom is Color bloom
+            ? new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 7, Color = bloom, Opacity = 0.55 }
+            : null;
+
+        NumberSkew.AngleX = t.NumberSkew;
+        Heart.Data = t.PixelHeart ? PixelHeart : SmoothHeart;
+        ZonePill.CornerRadius = new CornerRadius(t.PixelHeart ? 0 : 9);
+
+        var closeBg = Lerp(t.CardTop, Colors.Black, 0.2);
+        CloseButton.Background = new SolidColorBrush(WithAlpha(closeBg, 0xF2));
+        CloseButton.BorderBrush = new SolidColorBrush(t.StrokeTop);
+        CloseButton.CornerRadius = new CornerRadius(t.PixelHeart ? 2 : 10);
+
+        Chart.Theme = t;
+        _lineColour = _heartColour = t.Accent;
+        _lastStats = DateTime.MinValue; // refresh status dot colours now
+    }
+
+    private void ApplySize(bool anchor)
+    {
+        var size = Sizes.FirstOrDefault(s => s.Id == _settings.Size);
+        if (size.Id is null) size = Sizes[0];
+        _settings.Size = size.Id;
+        double right = Left + Width, bottom = Top + Height;
+        RootScale.ScaleX = RootScale.ScaleY = size.Scale;
+        Width = BaseWidth * size.Scale;
+        Height = BaseHeight * size.Scale;
+        if (anchor) { Left = right - Width; Top = bottom - Height; } // keep the bottom-right corner in place
+    }
+
+    /// <summary>Pixel-art heart on the same 24 x 24 canvas as the smooth one.</summary>
+    private static Geometry BuildPixelHeart()
+    {
+        string[] rows = { ".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..." };
+        double cell = 24.0 / 7, top = (24 - rows.Length * cell) / 2;
+        var group = new GeometryGroup();
+        for (int r = 0; r < rows.Length; r++)
+            for (int c = 0; c < rows[r].Length; c++)
+                if (rows[r][c] == 'X')
+                    group.Children.Add(new RectangleGeometry(new Rect(c * cell, top + r * cell, cell + 0.05, cell + 0.05)));
+        group.Freeze();
+        return group;
+    }
+
+    private void FadeCloseButton(double to) =>
+        CloseButton.BeginAnimation(OpacityProperty,
+            new System.Windows.Media.Animation.DoubleAnimation(to, TimeSpan.FromMilliseconds(to > 0 ? 120 : 250)));
+
+    private void OnCloseButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true; // don't start a window drag
+        Close();
+    }
+
     // -- menus & interaction -------------------------------------------------
     private void BuildMenus()
     {
+        foreach (var theme in Theme.All)
+        {
+            var item = new MenuItem { Header = theme.Label, IsCheckable = true, Tag = theme.Id,
+                                      IsChecked = theme.Id == _theme.Id };
+            item.Click += (_, _) =>
+            {
+                ApplyTheme(theme);
+                foreach (MenuItem m in ThemeMenu.Items) m.IsChecked = (string)m.Tag == theme.Id;
+                _settings.Save();
+            };
+            ThemeMenu.Items.Add(item);
+        }
+
+        foreach (var size in Sizes)
+        {
+            var item = new MenuItem { Header = size.Label, IsCheckable = true, Tag = size.Id,
+                                      IsChecked = size.Id == _settings.Size };
+            item.Click += (_, _) =>
+            {
+                _settings.Size = size.Id;
+                ApplySize(anchor: true);
+                foreach (MenuItem m in SizeMenu.Items) m.IsChecked = (string)m.Tag == size.Id;
+                _settings.Save();
+            };
+            SizeMenu.Items.Add(item);
+        }
+
         foreach (var span in SpanChoices)
         {
             var item = new MenuItem { Header = $"{span / 60} min", IsCheckable = true, Tag = span,
