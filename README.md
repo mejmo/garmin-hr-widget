@@ -37,8 +37,14 @@ Requires Windows 10 (2004) or 11 with Bluetooth.
 
 ## Watch setup
 
-Turn on **Broadcast Heart Rate** on the watch. On a fēnix 8: hold **MENU** → **Health & Wellness → Wrist Heart Rate →
-Broadcast Heart Rate**. Any watch or strap that broadcasts the standard Bluetooth heart-rate service should work.
+On a fēnix 8:
+
+1. Hold **MENU**.
+2. Open **Health & Wellness**.
+3. Open **Wrist Heart Rate**.
+4. Turn on **Broadcast Heart Rate**.
+
+Other watches and chest straps that broadcast heart rate over Bluetooth work too.
 
 ## Using it
 
