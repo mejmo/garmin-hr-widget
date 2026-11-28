@@ -15,6 +15,7 @@
   <img src="https://img.shields.io/badge/.NET-9-512BD4?logo=dotnet&logoColor=white" alt=".NET 9">
   <img src="https://img.shields.io/badge/Bluetooth-LE-0082FC?logo=bluetooth&logoColor=white" alt="Bluetooth LE">
   <img src="https://img.shields.io/badge/code%20signing-Azure-0089D6?logo=microsoftazure&logoColor=white" alt="Signed with Azure Artifact Signing">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-D22128?logo=apache&logoColor=white" alt="License: Apache 2.0"></a>
 </p>
 
 A small always-on-top Windows widget that shows your live heart rate from a Garmin watch, with a smooth scrolling
@@ -33,7 +34,9 @@ chart. It reads the watch directly over Bluetooth LE: no Garmin Connect, no clou
 1. Download `HeartRateWidget-Setup-x.y.z.exe` from [Releases](../../releases).
 2. Run it. No admin rights needed.
 3. Optional: tick **desktop shortcut** or **Start with Windows**.
-4. Start **Heart Rate Widget** from the Start menu.
+4. Pick a design.
+5. After installing, turn on heart-rate broadcast on the watch (see below) and click **Search for watch**.
+6. Finish. The widget starts and connects to your watch.
 
 Needs Windows 10 (2004) or 11 with Bluetooth.
 
@@ -87,3 +90,10 @@ Artifact Signing and attaches the installer to the Release. Signing needs reposi
 `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET`; without them the build is unsigned. The signing account and certificate
 profile are set in the workflow (variables `AZURE_SIGNING_ENDPOINT`, `AZURE_SIGNING_ACCOUNT`, `AZURE_SIGNING_PROFILE`
 override them).
+
+## License
+
+[Apache License 2.0](LICENSE) © 2026 DevelMagic s.r.o.
+
+You may use, change and share this code, but every copy and every derived work must keep the copyright notice and
+the attribution in [NOTICE](NOTICE).

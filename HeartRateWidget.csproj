@@ -16,7 +16,7 @@
     <Version>0.1.0</Version>
     <Product>Heart Rate Widget</Product>
     <Company>DevelMagic s.r.o.</Company>
-    <Copyright>© DevelMagic s.r.o.</Copyright>
+    <Copyright>© 2026 DevelMagic s.r.o. Apache License 2.0</Copyright>
     <Description>Live heart rate from a Garmin watch over Bluetooth LE</Description>
   </PropertyGroup>
 
