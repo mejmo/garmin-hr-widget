@@ -30,10 +30,12 @@ chart. It reads the watch directly over Bluetooth LE: no Garmin Connect, no clou
 
 ## Install
 
-Download `HeartRateWidget-Setup-x.y.z.exe` from [Releases](../../releases) and run it. It installs for the current user
-(no admin needed) and adds a Start menu entry, plus optional desktop and autostart shortcuts.
+1. Download `HeartRateWidget-Setup-x.y.z.exe` from [Releases](../../releases).
+2. Run it. No admin rights needed.
+3. Optional: tick **desktop shortcut** or **Start with Windows**.
+4. Start **Heart Rate Widget** from the Start menu.
 
-Requires Windows 10 (2004) or 11 with Bluetooth.
+Needs Windows 10 (2004) or 11 with Bluetooth.
 
 ## Watch setup
 
